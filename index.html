@@ -13,7 +13,7 @@
   .description { font-size:14px; color:#333; line-height:1.5; text-align:justify; margin-bottom:15px; }
   .description span { transition: color 0.3s; }
   .description span.active { color: red; }
-  .progress-container { width:100%; height:8px; background:#eee; border-radius:5px; margin:15px 0; cursor:pointer; }
+  .progress-container { width:100%; height:8px; background:#eee; border-radius:5px; margin:15px 0; cursor:pointer; position:relative; }
   .progress { height:100%; width:0; background:#007aff; border-radius:5px; }
   .controls { display:flex; justify-content:center; align-items:center; gap:15px; margin-top:10px; }
   .btn { width:40px; height:40px; border-radius:50%; border:none; background:#007aff; color:#fff; font-size:18px; cursor:pointer; transition: background 0.3s; }
@@ -80,17 +80,17 @@ const tracks = [
     title: "導覽 01 - 夜鷺",
     src: "夜鷺.mp3",
     cover: "01夜鷺.jpg",
-    descriptionText: "一、夜鷺，雌雄鳥同型。頭頸較短，喙粗壯略向下彎，枕部有窄羽形成羽冠，翼圓，跗蹠前緣具盾鱗，後緣具網鱗，尾短，尾羽12枚。生活在海拔1,500公尺以下的河流、沼澤、池塘、河口附近。樹棲性，特別喜歡棲息在紅樹林、竹林及木麻黃防風林間。行時翼寬長，身體的形狀好像被壓縮過，比其它鷺類振翅的頻度高，會在飛行時鳴叫。",
+    descriptionText: "一、夜鷺，雌雄鳥同型。頭頸較短，喙粗壯略向下彎，枕部有窄羽形成羽冠，翼圓，跗蹠前緣具盾鱗，後緣具網鱗，尾短，尾羽12枚。生活在海拔1,500公尺以下的河流、沼澤、池塘、河口附近。",
     duration: 35
   },
   {
     title: "導覽 02 - 翠鳥",
     src: "翠鳥.mp3",
     cover: "02翠鳥.jpg",
-    descriptionText: "二、翠鳥，雌雄鳥體色相似，喙大而尖，體型粗短，尾短。頭上為暗綠色，有鮮綠色橫紋及藍斑點，耳羽白色，腮、喉白色，背面寶石藍色。腹面橙黃色。普遍生活於海拔1,200公尺以下的溪澗、河川、池塘、灌溉渠道的岸邊，也會出現在海邊、河口及紅樹林間。需要清澈及流和緩的水域。常貼近水面做直線飛行，飛行快速，雙翼不斷快速拍動。",
+    descriptionText: "二、翠鳥，雌雄鳥體色相似，喙大而尖，體型粗短，尾短。頭上為暗綠色，有鮮綠色橫紋及藍斑點。",
     duration: 49
   },
- {
+  {
     title: "導覽 03 - 麻雀",
     src: "麻雀.mp3",
     cover: "03麻雀.jpg",
@@ -101,6 +101,7 @@ const tracks = [
 
 let trackIndex = 0;
 
+// 描述逐句分割
 function renderDescription(track){
   descriptionEl.innerHTML="";
   const sentences = track.descriptionText.split(/(?<=[。！？])/);
@@ -175,19 +176,32 @@ audio.addEventListener("timeupdate",()=>{
   });
 });
 
+// 滑鼠 & 手指拖曳控制
+function getX(e){
+  if(e.touches && e.touches.length>0){
+    return e.touches[0].clientX;
+  } else {
+    return e.clientX;
+  }
+}
+
+function updateProgress(e){
+  const rect = progressContainer.getBoundingClientRect();
+  const x = getX(e) - rect.left;
+  const width = rect.width;
+  const duration = audio.duration;
+  const percent = Math.min(Math.max(x / width, 0), 1);
+  audio.currentTime = percent * duration;
+  progress.style.width = `${percent * 100}%`;
+}
+
 let isDragging=false;
-progressContainer.addEventListener('mousedown',()=>isDragging=true);
-progressContainer.addEventListener('touchstart',()=>isDragging=true);
+progressContainer.addEventListener('mousedown',(e)=>{isDragging=true; updateProgress(e);});
+progressContainer.addEventListener('touchstart',(e)=>{isDragging=true; updateProgress(e);});
 progressContainer.addEventListener('mousemove',(e)=>{if(isDragging) updateProgress(e);});
-progressContainer.addEventListener('touchmove',(e)=>{if(isDragging) updateProgress(e.touches[0]);});
+progressContainer.addEventListener('touchmove',(e)=>{if(isDragging) updateProgress(e);});
 progressContainer.addEventListener('mouseup',(e)=>{if(isDragging){updateProgress(e);isDragging=false;}});
 progressContainer.addEventListener('touchend',()=>isDragging=false);
-function updateProgress(e){
-  const width=progressContainer.clientWidth;
-  const clickX=e.offsetX;
-  const duration=audio.duration;
-  audio.currentTime=(clickX/width)*duration;
-}
 
 function updateTime(){
   currentTimeEl.textContent=formatTime(audio.currentTime);
